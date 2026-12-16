@@ -92,3 +92,28 @@ Aim for 300–600 lines of diff. Split bigger work into a stack of PRs that each
 - **Check before you disagree.** When someone says code or a claim is
   wrong, read the source or docs that settle it before answering, and say
   what you checked. If you were wrong, say so.
+
+## Defensive code
+
+Write for the one shape the data has in production. Don't hedge on types
+(`hasattr`, `getattr` with a default, `isinstance` branches) so a function
+accepts several shapes of the same data.
+
+- **Know the shape.** Check what the library or API returns for the
+  version we pin, and write for that.
+- **Convert once, where it enters.** If data really can arrive in more
+  than one shape, normalise it at the boundary, not in every function that
+  uses it.
+- **Don't guard what can't happen.** No `try`/`except` or fallback default
+  for a value the contract guarantees; let it fail loudly.
+- **Fix the mock, not the code.** If a test fails because its fake doesn't
+  match production, such as a plain dict standing in for a Stripe object,
+  make the fake match.
+
+```python
+# Bad - only a test ever passes a dict here
+invoice = invoice.to_dict() if hasattr(invoice, "to_dict") else invoice
+
+# Good - the service always returns a stripe.Invoice
+invoice = invoice_service.retrieve(invoice_id).to_dict()
+```
